@@ -122,7 +122,7 @@ the rebuild is evidenced by the two commits above and by this write-up.
 
 ## 6. What remains before submission
 
-- Demo video (≤ 3 minutes, public on YouTube, English on-screen captions).
+- Demo video (≤ 3 minutes, public on YouTube, English on-screen captions) — **done 1 Dec 2026:** `demo-video.mp4`, 54 s, 1280×720, 1.4 MB, committed (e61e5d9). Recorded with Playwright (real gameplay, no voiceover), English captions baked in, end card with demo + repo links. The Reaction Drill segment was re-recorded with human-paced clicks (avg 413 ms, best 364 ms) so the numbers look realistic. The user uploads it to YouTube (Public) from the phone app.
 - Final Devpost submission (Category 3) before the deadline.
 - Done since the scaffold: the JetBrains rebuild (Junie CLI, 1 Dec 2026)
   and the optional Reaction Drill mode.
