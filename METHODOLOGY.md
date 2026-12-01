@@ -64,6 +64,12 @@ problems above:
 - **End of round.** The score screen shows total points, accuracy, hits,
   misses and best streak. The player can save the score to the local top 10
   under a short tag, play again instantly, or go back to the menu.
+- **Reaction Drill (second mode).** One target appears at a time after a
+  randomized 1,000–2,500 ms delay, for 5 trials. Each click is timed
+  precisely in milliseconds; a click before the target appears is a
+  false start and penalized. The end screen shows average, best, worst and
+  a rating (e.g. EXCELLENT). The local leaderboard stays exclusive to the
+  60-second Aim Trainer. The menu offers a mode selector before starting.
 - **Feedback.** Hit bursts (particles), floating "+points" text, and
   WebAudio blips generated in code — no audio files. A mute toggle is in
   the top bar. The game also works with touch (pointer events).
@@ -74,26 +80,49 @@ problems above:
   static site, no dependencies, no build step, no server.
 - **Hosting:** GitHub Pages (free). The game runs entirely in the browser,
   so judges can play it from the demo link with no install.
-- **Testing:** Playwright end-to-end smoke tests against the live demo —
-  menu → countdown → real hits detected by canvas pixel scan → score
-  screen → save score → Play Again, plus attract-mode verification
-  (targets spawn and auto-shoot on the idle menu, score screen returns to
-  the menu after 20 s idle). Zero console/page errors.
+- **Testing:** Playwright end-to-end smoke tests — menu → countdown →
+  real hits detected by canvas pixel scan → score screen → save score →
+  Play Again, plus attract-mode verification (targets spawn and auto-shoot
+  on the idle menu, score screen returns to the menu after 20 s idle).
+  After the Junie rebuild (1 Dec 2026) the full loop was re-verified
+  locally against both modes: Aim Trainer (hit registered on first click,
+  110 points, 100% accuracy, leaderboard save, Play Again) and Reaction
+  Drill (5/5 trials, average 202 ms, best 138 ms, worst 265 ms, rating
+  EXCELLENT). Zero console/page errors in both runs.
 
 ## 5. Tooling — an honest note
 
-This build was written with a standard code editor. The free JetBrains trial
-codes for this hackathon had **not arrived yet** at the time this code was
-written, so no JetBrains IDE was used for it, and no `.idea` / `.junie` /
-`.air` folders are committed — we do not claim JetBrains tool usage we have
-not done. Once the trial codes arrive, the project will be rebuilt in
-WebStorm with JetBrains Air, and the tooling evidence (`.idea` / `.junie`
-folders) will be committed then, before submission.
+The scaffold (25 Nov 2026) was written with a standard code editor: the
+free JetBrains trial codes for this hackathon had **not arrived yet** at that
+point, so no JetBrains tool was used for it.
+
+The codes arrived on 30 Nov 2026 (All Products Pack + JetBrains AI
+Ultimate, each valid through 31 Jan 2027, no payment method on file), and
+the project was **rebuilt on 1 Dec 2026 with Junie CLI v26.9.7** (model:
+Gemini 3.7 Flash via JetBrains AI), running headless on a Linux VM — see
+[AI_SHOWCASE.md](AI_SHOWCASE.md) for the full workflow story. Two commits
+came out of that rebuild:
+
+- `f5e166c` — review + polish: fixed timer race conditions in the
+  countdown and idle handlers, hit registration on fast flicks, targets
+  spawning behind the HUD, scroll cutoff on small screens; polished HUD,
+  countdown, results screen and player transitions.
+- `f346612` — added the Reaction Drill mode with a menu mode selector.
+
+What we did **not** use, and do not claim: **WebStorm GUI**. WebStorm is a
+graphical IDE and cannot run headless on a server, and the developer has no
+PC — only a phone and a tablet — so the GUI route was never available.
+JetBrains Air likewise lives inside the IDEs, not as a standalone tool.
+Junie CLI was the JetBrains tool that actually did the rebuild.
+
+There is no `.idea` / `.air` folder to commit, and Junie CLI did not create
+a `.junie` folder inside this repository (it keeps its state outside the
+repo), so none is committed. We do not fabricate tooling-evidence folders:
+the rebuild is evidenced by the two commits above and by this write-up.
 
 ## 6. What remains before submission
 
 - Demo video (≤ 3 minutes, public on YouTube, English on-screen captions).
-- The JetBrains rebuild described above, once the trial codes arrive.
-- Optional second mode ("Reaction" drill) if time allows — it is not
-  required for the submission.
 - Final Devpost submission (Category 3) before the deadline.
+- Done since the scaffold: the JetBrains rebuild (Junie CLI, 1 Dec 2026)
+  and the optional Reaction Drill mode.

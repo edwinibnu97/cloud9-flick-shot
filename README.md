@@ -39,9 +39,9 @@ The core loop features two playable modes:
 1. **Aim Trainer (60s):** Fast-paced multi-target flick trainer with combo multipliers, accuracy tracking, and local top-10 leaderboard.
 2. **Reaction Drill:** Single-target reaction speed benchmark measuring reaction time per click with average, best, worst, and rating analysis.
 
-Done: idle attract mode (auto-playing demo behind the menu + blinking "CLICK TO PLAY" hint; score screen idle return), Reaction Drill mode, and methodology write-up ([METHODOLOGY.md](METHODOLOGY.md)). Still planned: AI workflow story and a ≤3-minute demo video.
+Done: idle attract mode (auto-playing demo behind the menu + blinking "CLICK TO PLAY" hint; score screen idle return), Reaction Drill mode, methodology write-up ([METHODOLOGY.md](METHODOLOGY.md)), and AI workflow story ([AI_SHOWCASE.md](AI_SHOWCASE.md)). Still planned: a ≤3-minute demo video.
 
-**Note on tooling:** the JetBrains trial codes for this hackathon had not arrived yet when this scaffold was built, so no JetBrains IDE was used for this code and no `.idea` / `.junie` / `.air` folders are committed. The project will be rebuilt in a JetBrains IDE (WebStorm) once the trial codes arrive, and the tooling evidence will be committed then.
+**Note on tooling:** the scaffold (25 Nov 2026) was built with a standard code editor because the JetBrains trial codes had not arrived yet. The codes arrived 30 Nov 2026 and the project was rebuilt on 1 Dec 2026 with **Junie CLI v26.9.7** (model Gemini 3.7 Flash) — not WebStorm GUI, which cannot run headless. See [AI_SHOWCASE.md](AI_SHOWCASE.md) for the full story. Junie CLI keeps its state outside the repo, so no `.junie` folder exists to commit, and none was fabricated.
 
 ## License
 
