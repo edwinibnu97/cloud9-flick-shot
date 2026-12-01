@@ -29,6 +29,7 @@
   var soundBtn = document.getElementById('soundBtn');
   var menuBoard = document.getElementById('menuBoard');
   var scoreBoard = document.getElementById('scoreBoard');
+  var attractHint = document.getElementById('attractHint');
 
   var W = 0, H = 0, DPR = 1;
   var state = 'menu'; // menu | countdown | playing | score
@@ -40,45 +41,75 @@
   var lastTs = 0, elapsed = 0, spawnAcc = 0;
   var rafId = 0;
   var attractAcc = 0, attractShots = 0;
-  var scoreIdleTimer = 0;
+  var scoreIdleTimer = null;
+  var countdownTimer = null;
   var soundOn = true;
   var audioCtx = null;
   var savedThisRound = false;
+  var lastSavedEntry = null;
   var dots = [];
 
   // ---------- audio (WebAudio blips, no files) ----------
-  function beep(freq, dur, type, vol) {
-    if (!soundOn) return;
+  function initAudio() {
     try {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
       if (audioCtx.state === 'suspended') audioCtx.resume();
+    } catch (e) { /* audio is optional */ }
+  }
+
+  function beep(freq, dur, type, vol) {
+    if (!soundOn) return;
+    try {
+      initAudio();
+      if (!audioCtx) return;
+      var now = audioCtx.currentTime;
       var o = audioCtx.createOscillator();
       var g = audioCtx.createGain();
       o.type = type || 'sine';
-      o.frequency.value = freq;
-      g.gain.setValueAtTime(vol || 0.12, audioCtx.currentTime);
-      g.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + dur);
-      o.connect(g); g.connect(audioCtx.destination);
-      o.start(); o.stop(audioCtx.currentTime + dur);
+      o.frequency.setValueAtTime(freq, now);
+      var v = vol || 0.12;
+      g.gain.setValueAtTime(v, now);
+      g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+      o.connect(g);
+      g.connect(audioCtx.destination);
+      o.start(now);
+      o.stop(now + dur + 0.02);
     } catch (e) { /* audio is optional */ }
   }
-  function sfxHit() { beep(880, 0.08, 'sine', 0.14); beep(1320, 0.06, 'sine', 0.07); }
-  function sfxMiss() { beep(160, 0.12, 'triangle', 0.10); }
-  function sfxCount() { beep(520, 0.09, 'sine', 0.12); }
-  function sfxGo() { beep(1040, 0.18, 'sine', 0.14); }
-  function sfxEnd() { beep(660, 0.12, 'sine', 0.12); setTimeout(function () { beep(880, 0.2, 'sine', 0.12); }, 130); }
+
+  function sfxHit() {
+    beep(880, 0.08, 'sine', 0.14);
+    beep(1320, 0.06, 'sine', 0.07);
+  }
+  function sfxMiss() {
+    beep(160, 0.12, 'triangle', 0.10);
+  }
+  function sfxCount() {
+    beep(520, 0.09, 'sine', 0.12);
+  }
+  function sfxGo() {
+    beep(1040, 0.18, 'sine', 0.15);
+    setTimeout(function () { beep(1320, 0.22, 'sine', 0.12); }, 50);
+  }
+  function sfxEnd() {
+    beep(660, 0.12, 'sine', 0.12);
+    setTimeout(function () { beep(880, 0.25, 'sine', 0.14); }, 130);
+  }
 
   soundBtn.addEventListener('click', function () {
     soundOn = !soundOn;
     soundBtn.textContent = soundOn ? 'SOUND: ON' : 'SOUND: OFF';
+    initAudio();
   });
 
   // ---------- sizing ----------
   function resize() {
     var wrap = document.getElementById('arena-wrap');
+    if (!wrap) return;
     var rect = wrap.getBoundingClientRect();
     DPR = Math.min(window.devicePixelRatio || 1, 2);
-    W = rect.width; H = rect.height;
+    W = rect.width;
+    H = rect.height;
     canvas.width = Math.round(W * DPR);
     canvas.height = Math.round(H * DPR);
     canvas.style.width = W + 'px';
@@ -86,6 +117,7 @@
     ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
     buildDots();
   }
+
   function buildDots() {
     dots = [];
     var step = 46;
@@ -105,9 +137,11 @@
       return Array.isArray(arr) ? arr : [];
     } catch (e) { return []; }
   }
+
   function saveBoard(arr) {
     try { localStorage.setItem(LB_KEY, JSON.stringify(arr)); } catch (e) { /* private mode */ }
   }
+
   function renderBoard(listEl) {
     var board = loadBoard();
     listEl.innerHTML = '';
@@ -121,62 +155,131 @@
     board.forEach(function (entry, i) {
       var li = document.createElement('li');
       if (i === 0) li.className = 'top1';
-      var rank = document.createElement('span'); rank.className = 'rank'; rank.textContent = (i + 1) + '.';
-      var who = document.createElement('span'); who.className = 'who'; who.textContent = entry.name + '  ·  ' + entry.acc + '% acc';
-      var pts = document.createElement('span'); pts.className = 'pts'; pts.textContent = entry.score;
-      li.appendChild(rank); li.appendChild(who); li.appendChild(pts);
+      else if (i === 1) li.className = 'top2';
+      else if (i === 2) li.className = 'top3';
+
+      if (lastSavedEntry && lastSavedEntry.name === entry.name && lastSavedEntry.score === entry.score && lastSavedEntry.date === entry.date) {
+        li.classList.add('saved-entry');
+      }
+
+      var rank = document.createElement('span');
+      rank.className = 'rank';
+      rank.textContent = (i + 1) + '.';
+
+      var who = document.createElement('span');
+      who.className = 'who';
+      who.textContent = entry.name + '  ·  ' + (typeof entry.acc === 'number' ? entry.acc : 0) + '% acc';
+
+      var pts = document.createElement('span');
+      pts.className = 'pts';
+      pts.textContent = entry.score;
+
+      li.appendChild(rank);
+      li.appendChild(who);
+      li.appendChild(pts);
       listEl.appendChild(li);
     });
   }
-  function renderBoards() { renderBoard(menuBoard); renderBoard(scoreBoard); }
+
+  function renderBoards() {
+    renderBoard(menuBoard);
+    renderBoard(scoreBoard);
+  }
 
   // ---------- targets ----------
   function difficulty() {
     // 0 at start -> 1 at the end of the round
     return 1 - timeLeft / GAME_DURATION;
   }
+
   function spawnTarget() {
     var d = difficulty();
-    var margin = 64;
-    var top = 84; // keep clear of the HUD
-    var x = margin + Math.random() * Math.max(40, W - margin * 2);
-    var y = top + Math.random() * Math.max(40, H - top - 50);
-    var baseR = 26 + Math.random() * 26; // 26–52 px
-    var life = 1150 - d * 380; // faster despawn late in the round
-    targets.push({ x: x, y: y, r: baseR, born: performance.now(), life: life });
+    var baseR = 26 + Math.random() * 22; // 26–48 px
+    var marginX = 40 + baseR;
+    var minY = 100 + baseR; // keep safe clearance from the HUD at the top
+    var maxY = Math.max(minY + 40, H - 40 - baseR);
+    var minX = marginX;
+    var maxX = Math.max(minX + 40, W - marginX);
+
+    var bestX = minX + Math.random() * (maxX - minX);
+    var bestY = minY + Math.random() * (maxY - minY);
+    var bestDist = -1;
+
+    // Attempt up to 15 random positions to prevent overlapping active targets
+    for (var attempt = 0; attempt < 15; attempt++) {
+      var candX = minX + Math.random() * (maxX - minX);
+      var candY = minY + Math.random() * (maxY - minY);
+      var minDist = 9999;
+      for (var k = 0; k < targets.length; k++) {
+        var other = targets[k];
+        var dist = Math.hypot(candX - other.x, candY - other.y) - (baseR + other.r);
+        if (dist < minDist) minDist = dist;
+      }
+      if (targets.length === 0 || minDist >= 16) {
+        bestX = candX;
+        bestY = candY;
+        break;
+      }
+      if (minDist > bestDist) {
+        bestDist = minDist;
+        bestX = candX;
+        bestY = candY;
+      }
+    }
+
+    var life = 1150 - d * 380; // 1150ms -> 770ms
+    targets.push({ x: bestX, y: bestY, r: baseR, born: performance.now(), life: life });
   }
+
   function spawnTick(dt) {
     var d = difficulty();
     var interval = 720 - d * 300; // 720ms -> 420ms
     spawnAcc += dt * 1000;
     if (spawnAcc >= interval) {
-      spawnAcc = 0;
-      if (targets.length < 3) spawnTarget();
+      if (targets.length < 3) {
+        spawnTarget();
+        spawnAcc = 0;
+      } else {
+        spawnAcc = interval;
+      }
     }
   }
 
   function burst(x, y, color) {
-    for (var i = 0; i < 12; i++) {
+    for (var i = 0; i < 14; i++) {
       var a = Math.random() * Math.PI * 2;
-      var sp = 90 + Math.random() * 190;
-      particles.push({ x: x, y: y, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, life: 0.45 + Math.random() * 0.25, t: 0, color: color, r: 2 + Math.random() * 3 });
+      var sp = 90 + Math.random() * 200;
+      particles.push({
+        x: x, y: y,
+        vx: Math.cos(a) * sp, vy: Math.sin(a) * sp,
+        life: 0.45 + Math.random() * 0.25,
+        t: 0,
+        color: color,
+        r: 2 + Math.random() * 3
+      });
     }
   }
 
+  function ringMiss(x, y) {
+    particles.push({ x: x, y: y, vx: 0, vy: 0, life: 0.35, t: 0, color: '#ff5d73', r: 14, ring: true });
+  }
+
+  function ringExpire(x, y, r) {
+    particles.push({ x: x, y: y, vx: 0, vy: 0, life: 0.28, t: 0, color: 'rgba(110, 168, 255, 0.4)', r: r * 0.6, ring: true });
+  }
+
   // ---------- attract mode (idle demo on the menu) ----------
-  // While nobody is playing, targets keep spawning and "shoot" themselves
-  // with a burst + floating score, so the booth screen looks alive and
-  // shows passers-by how the game works — no sound, no score changes.
-  // It stops the moment a round starts (resetRound clears everything).
   function attractTick(dt) {
     attractAcc += dt * 1000;
     if (attractAcc >= 750 && targets.length < 2) {
       attractAcc = 0;
       spawnTarget();
       var t = targets[targets.length - 1];
-      t.attract = true;
-      t.shootAt = performance.now() + 500 + Math.random() * 400;
-      t.life = 1400;
+      if (t) {
+        t.attract = true;
+        t.shootAt = performance.now() + 450 + Math.random() * 350;
+        t.life = 1400;
+      }
     }
     var now = performance.now();
     for (var i = targets.length - 1; i >= 0; i--) {
@@ -193,24 +296,37 @@
     }
   }
 
-  // ---------- score-screen idle: back to attract mode ----------
-  function clearScoreIdle() {
-    if (scoreIdleTimer) { clearTimeout(scoreIdleTimer); scoreIdleTimer = 0; }
+  // ---------- timers & idle cleanup ----------
+  function clearCountdown() {
+    if (countdownTimer) {
+      clearTimeout(countdownTimer);
+      clearInterval(countdownTimer);
+      countdownTimer = null;
+    }
   }
+
+  function clearScoreIdle() {
+    if (scoreIdleTimer) {
+      clearTimeout(scoreIdleTimer);
+      scoreIdleTimer = null;
+    }
+  }
+
   function armScoreIdle() {
     clearScoreIdle();
     scoreIdleTimer = setTimeout(goMenu, 20000);
   }
+
   function goMenu() {
+    clearCountdown();
     clearScoreIdle();
     state = 'menu';
-    targets = []; particles = []; floaters = [];
+    targets = [];
+    particles = [];
+    floaters = [];
     attractAcc = 0;
     renderBoards();
     showOnly(menuEl);
-  }
-  function ringMiss(x, y) {
-    particles.push({ x: x, y: y, vx: 0, vy: 0, life: 0.3, t: 0, color: '#ff5d73', r: 14, ring: true });
   }
 
   // ---------- game flow ----------
@@ -221,38 +337,75 @@
   }
 
   function resetRound() {
-    targets = []; particles = []; floaters = [];
-    score = 0; hits = 0; misses = 0; combo = 0; bestStreak = 0;
-    timeLeft = GAME_DURATION; elapsed = 0; spawnAcc = 0;
+    clearCountdown();
+    clearScoreIdle();
+    targets = [];
+    particles = [];
+    floaters = [];
+    score = 0;
+    hits = 0;
+    misses = 0;
+    combo = 0;
+    bestStreak = 0;
+    timeLeft = GAME_DURATION;
+    elapsed = 0;
+    spawnAcc = 0;
     attractAcc = 0;
     savedThisRound = false;
+    lastSavedEntry = null;
     saveBtn.disabled = false;
     saveMsg.classList.add('hidden');
     updateHud();
   }
 
+  function triggerCountAnimation(isGo) {
+    countNum.classList.remove('count-pop', 'count-go');
+    // force reflow
+    void countNum.offsetWidth;
+    if (isGo) {
+      countNum.classList.add('count-go');
+    } else {
+      countNum.classList.add('count-pop');
+    }
+  }
+
   function startCountdown() {
+    initAudio();
+    clearCountdown();
     clearScoreIdle();
     resetRound();
     state = 'countdown';
     showOnly(countdownEl);
+
     var steps = ['3', '2', '1', 'GO!'];
-    var i = 0;
-    countNum.textContent = steps[0];
-    sfxCount();
-    var tick = setInterval(function () {
-      i++;
-      if (i >= steps.length) {
-        clearInterval(tick);
-        startPlay();
-        return;
+    var stepIndex = 0;
+
+    function runStep() {
+      if (state !== 'countdown') return;
+      var text = steps[stepIndex];
+      countNum.textContent = text;
+
+      if (text === 'GO!') {
+        triggerCountAnimation(true);
+        sfxGo();
+        countdownTimer = setTimeout(function () {
+          if (state === 'countdown') {
+            startPlay();
+          }
+        }, 380);
+      } else {
+        triggerCountAnimation(false);
+        sfxCount();
+        stepIndex++;
+        countdownTimer = setTimeout(runStep, 600);
       }
-      countNum.textContent = steps[i];
-      if (steps[i] === 'GO!') { sfxGo(); } else { sfxCount(); }
-    }, 650);
+    }
+
+    runStep();
   }
 
   function startPlay() {
+    clearCountdown();
     state = 'playing';
     showOnly(null);
     lastTs = performance.now();
@@ -292,16 +445,19 @@
   canvas.addEventListener('pointerdown', function (e) {
     if (state !== 'playing') return;
     e.preventDefault();
+    initAudio();
     var p = canvasPos(e);
     var now = performance.now();
-    // topmost target first
+
+    // Check topmost target first
     for (var i = targets.length - 1; i >= 0; i--) {
       var t = targets[i];
       var age = now - t.born;
       var scale = age < 120 ? age / 120 : (age > t.life - 220 ? Math.max(0.35, (t.life - age) / 220) : 1);
-      var rr = t.r * scale;
+      // Fair hit-area: ensure target can be clicked cleanly even during spawn animation
+      var hitRadius = Math.max(t.r * scale, t.r * 0.85, 24);
       var dx = p.x - t.x, dy = p.y - t.y;
-      if (dx * dx + dy * dy <= rr * rr) {
+      if (dx * dx + dy * dy <= hitRadius * hitRadius) {
         targets.splice(i, 1);
         hits++;
         combo++;
@@ -312,9 +468,16 @@
         floaters.push({ x: t.x, y: t.y - t.r, text: '+' + gained, t: 0, life: 0.8 });
         sfxHit();
         updateHud();
+
+        // If all targets cleared, immediately spawn next target for high pacing
+        if (targets.length === 0) {
+          spawnTarget();
+          spawnAcc = 0;
+        }
         return;
       }
     }
+
     // miss: clicked empty arena
     misses++;
     combo = 0;
@@ -322,26 +485,54 @@
     sfxMiss();
     updateHud();
   });
+
   canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
 
   startBtn.addEventListener('click', startCountdown);
+  if (attractHint) attractHint.addEventListener('click', startCountdown);
   againBtn.addEventListener('click', startCountdown);
   menuBtn.addEventListener('click', goMenu);
-  saveBtn.addEventListener('click', function () {
+
+  function handleSaveScore() {
     if (savedThisRound || state !== 'score') return;
-    var name = (nameInput.value || 'ACE').trim().toUpperCase().slice(0, 10) || 'ACE';
+    initAudio();
+    var name = (nameInput.value || 'ACE').trim().toUpperCase().replace(/[^A-Z0-9_\-\s]/g, '').slice(0, 10) || 'ACE';
+    nameInput.value = name;
     var total = hits + misses;
     var acc = total ? Math.round((hits / total) * 100) : 0;
+    var entry = { name: name, score: score, acc: acc, date: new Date().toISOString().slice(0, 10) };
     var board = loadBoard();
-    board.push({ name: name, score: score, acc: acc, date: new Date().toISOString().slice(0, 10) });
-    board.sort(function (a, b) { return b.score - a.score; });
+    board.push(entry);
+    board.sort(function (a, b) {
+      if (b.score !== a.score) return b.score - a.score;
+      return (b.acc || 0) - (a.acc || 0);
+    });
+    var rankIdx = -1;
+    for (var r = 0; r < Math.min(board.length, LB_MAX); r++) {
+      if (board[r] === entry) { rankIdx = r; break; }
+    }
     board = board.slice(0, LB_MAX);
     saveBoard(board);
     savedThisRound = true;
+    lastSavedEntry = entry;
     saveBtn.disabled = true;
+
+    if (rankIdx >= 0) {
+      saveMsg.textContent = 'Saved! #' + (rankIdx + 1) + ' on the leaderboard.';
+    } else {
+      saveMsg.textContent = 'Saved to the local leaderboard.';
+    }
     saveMsg.classList.remove('hidden');
     renderBoards();
     armScoreIdle(); // saving counts as activity: restart the 20s idle clock
+  }
+
+  saveBtn.addEventListener('click', handleSaveScore);
+  nameInput.addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      handleSaveScore();
+    }
   });
 
   // ---------- render loop ----------
@@ -365,7 +556,7 @@
 
   function drawTarget(t, now) {
     var age = now - t.born;
-    var scale = age < 120 ? age / 120 : (age > t.life - 220 ? Math.max(0.35, (t.life - age) / 220) : 1);
+    var scale = age < 120 ? age / 120 : (age > t.life - 220 ? Math.max(0.1, (t.life - age) / 220) : 1);
     var r = t.r * scale;
     if (r <= 1) return;
     // glow
@@ -404,7 +595,10 @@
       var now = performance.now();
       // expire old targets
       for (var i = targets.length - 1; i >= 0; i--) {
-        if (now - targets[i].born > targets[i].life) targets.splice(i, 1);
+        if (now - targets[i].born > targets[i].life) {
+          var exp = targets.splice(i, 1)[0];
+          ringExpire(exp.x, exp.y, exp.r);
+        }
       }
       updateHud();
       if (timeLeft <= 0) { endRound(); }
@@ -425,8 +619,8 @@
       if (p.ring) {
         ctx.globalAlpha = a;
         ctx.strokeStyle = p.color;
-        ctx.lineWidth = 3;
-        ctx.beginPath(); ctx.arc(p.x, p.y, p.r + p.t * 90, 0, Math.PI * 2); ctx.stroke();
+        ctx.lineWidth = 2.5;
+        ctx.beginPath(); ctx.arc(p.x, p.y, p.r + p.t * 80, 0, Math.PI * 2); ctx.stroke();
         ctx.globalAlpha = 1;
       } else {
         p.x += p.vx * dt; p.y += p.vy * dt; p.vy += 260 * dt;
@@ -457,7 +651,12 @@
     state: function () { return state; },
     targets: function () { return targets.length; },
     attractShots: function () { return attractShots; },
+    score: function () { return score; },
+    hits: function () { return hits; },
+    misses: function () { return misses; },
+    timeLeft: function () { return timeLeft; }
   };
+
   resize();
   renderBoards();
   showOnly(menuEl);
