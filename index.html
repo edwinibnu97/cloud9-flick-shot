@@ -23,20 +23,26 @@
     <canvas id="game" aria-label="Game arena"></canvas>
 
     <div id="hud" class="hidden">
-      <div class="hud-item"><span class="hud-label">SCORE</span><span id="hudScore" class="hud-value">0</span></div>
-      <div class="hud-item"><span class="hud-label">TIME</span><span id="hudTime" class="hud-value">60</span></div>
-      <div class="hud-item"><span class="hud-label">COMBO</span><span id="hudCombo" class="hud-value">x1.0</span></div>
-      <div class="hud-item"><span class="hud-label">HITS</span><span id="hudHits" class="hud-value">0</span></div>
+      <div class="hud-item" id="hudItem1"><span id="hudLabel1" class="hud-label">SCORE</span><span id="hudVal1" class="hud-value">0</span></div>
+      <div class="hud-item" id="hudItem2"><span id="hudLabel2" class="hud-label">TIME</span><span id="hudVal2" class="hud-value">60</span></div>
+      <div class="hud-item" id="hudItem3"><span id="hudLabel3" class="hud-label">COMBO</span><span id="hudVal3" class="hud-value">x1.0</span></div>
+      <div class="hud-item" id="hudItem4"><span id="hudLabel4" class="hud-label">HITS</span><span id="hudVal4" class="hud-value">0</span></div>
     </div>
 
     <!-- MENU -->
     <section id="menu" class="overlay">
       <h1>CLOUD9<br><span>FLICK SHOT</span></h1>
-      <p class="tagline">60 seconds. One arena. How fast are your flicks?</p>
-      <p class="howto">Click the glowing targets as fast as you can. Chain hits to build your combo — a miss resets it. No tutorial, no waiting: one click and you play.</p>
+
+      <div class="mode-select" role="group" aria-label="Game Mode">
+        <button id="modeAimBtn" class="mode-tab active" type="button">AIM TRAINER (60s)</button>
+        <button id="modeReactBtn" class="mode-tab" type="button">REACTION DRILL</button>
+      </div>
+
+      <p id="menuTagline" class="tagline">60 seconds. One arena. How fast are your flicks?</p>
+      <p id="menuHowto" class="howto">Click the glowing targets as fast as you can. Chain hits to build your combo — a miss resets it. No tutorial, no waiting: one click and you play.</p>
       <button id="startBtn" class="big-btn" type="button">▶ &nbsp;START — 60 SECONDS</button>
       <p id="attractHint" class="attract-hint">CLICK TO PLAY</p>
-      <div class="leaderboard">
+      <div id="menuLeaderboard" class="leaderboard">
         <h2>LOCAL TOP 10 <span class="lb-note">— saved on this device, no Wi-Fi needed</span></h2>
         <ol id="menuBoard"></ol>
       </div>
@@ -51,22 +57,25 @@
 
     <!-- SCORE -->
     <section id="scoreScreen" class="overlay hidden">
-      <h2>TIME'S UP!</h2>
-      <div class="final-score"><span id="finalScore">0</span><span class="final-label">POINTS</span></div>
-      <div class="stats">
-        <div class="stat"><span class="stat-value" id="statAcc">0%</span><span class="stat-label">ACCURACY</span></div>
-        <div class="stat"><span class="stat-value" id="statHits">0</span><span class="stat-label">HITS</span></div>
-        <div class="stat"><span class="stat-value" id="statMiss">0</span><span class="stat-label">MISSES</span></div>
-        <div class="stat"><span class="stat-value" id="statStreak">0</span><span class="stat-label">BEST STREAK</span></div>
+      <h2 id="scoreTitle">TIME'S UP!</h2>
+      <div class="final-score">
+        <span id="finalScore">0</span>
+        <span id="finalLabel" class="final-label">POINTS</span>
       </div>
-      <div class="save-row">
+      <div class="stats" id="statsGrid">
+        <div class="stat"><span class="stat-value" id="stat1">0%</span><span class="stat-label" id="statLabel1">ACCURACY</span></div>
+        <div class="stat"><span class="stat-value" id="stat2">0</span><span class="stat-label" id="statLabel2">HITS</span></div>
+        <div class="stat"><span class="stat-value" id="stat3">0</span><span class="stat-label" id="statLabel3">MISSES</span></div>
+        <div class="stat"><span class="stat-value" id="stat4">0</span><span class="stat-label" id="statLabel4">BEST STREAK</span></div>
+      </div>
+      <div id="saveRow" class="save-row">
         <label for="nameInput">YOUR TAG</label>
         <input id="nameInput" type="text" maxlength="10" value="ACE" autocomplete="off" spellcheck="false">
         <button id="saveBtn" class="mid-btn" type="button">SAVE SCORE</button>
       </div>
       <p id="saveMsg" class="save-msg hidden">Saved to the local leaderboard.</p>
-      <div class="leaderboard">
-        <h2>LOCAL TOP 10</h2>
+      <div id="scoreLeaderboard" class="leaderboard">
+        <h2>LOCAL TOP 10 <span class="lb-note">— 60s Aim Trainer</span></h2>
         <ol id="scoreBoard"></ol>
       </div>
       <button id="againBtn" class="big-btn" type="button">↻ &nbsp;PLAY AGAIN</button>

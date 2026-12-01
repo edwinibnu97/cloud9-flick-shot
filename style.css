@@ -117,6 +117,26 @@ body {
 }
 #menu h1 span { color: var(--c9-light); }
 
+.mode-select {
+  display: inline-flex; gap: 6px; justify-content: center;
+  background: rgba(4, 10, 32, 0.88);
+  border: 1px solid var(--panel-line);
+  padding: 4px; border-radius: 12px;
+  max-width: 95vw;
+}
+.mode-tab {
+  background: transparent; color: var(--muted);
+  border: none; border-radius: 8px;
+  padding: 8px 18px; font-size: 13px; font-weight: 800; letter-spacing: 1px;
+  cursor: pointer; transition: all 0.15s ease;
+}
+.mode-tab:hover { color: var(--text); }
+.mode-tab.active {
+  background: linear-gradient(135deg, var(--c9-blue), #1748b5);
+  color: #fff;
+  box-shadow: 0 0 16px rgba(47, 123, 255, 0.6);
+}
+
 .tagline { font-size: clamp(15px, 2.4vw, 20px); color: var(--c9-cyan); font-weight: 600; }
 .howto { max-width: 520px; color: var(--muted); font-size: 14px; line-height: 1.55; }
 

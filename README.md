@@ -35,9 +35,11 @@ Or just open `index.html` directly in a browser (sound needs a user gesture firs
 
 ## Project status
 
-Scaffold stage (November 2026). The core loop is playable end to end: menu → countdown → 60-second round → score screen → local leaderboard → instant Play Again.
+The core loop features two playable modes:
+1. **Aim Trainer (60s):** Fast-paced multi-target flick trainer with combo multipliers, accuracy tracking, and local top-10 leaderboard.
+2. **Reaction Drill:** Single-target reaction speed benchmark measuring reaction time per click with average, best, worst, and rating analysis.
 
-Done since the scaffold: idle attract mode (auto-playing demo behind the menu + blinking "CLICK TO PLAY" hint; the score screen returns to the menu after 20 s idle) and the methodology write-up ([METHODOLOGY.md](METHODOLOGY.md)). Still planned: a second "Reaction" mode, the AI workflow story, and a ≤3-minute demo video.
+Done: idle attract mode (auto-playing demo behind the menu + blinking "CLICK TO PLAY" hint; score screen idle return), Reaction Drill mode, and methodology write-up ([METHODOLOGY.md](METHODOLOGY.md)). Still planned: AI workflow story and a ≤3-minute demo video.
 
 **Note on tooling:** the JetBrains trial codes for this hackathon had not arrived yet when this scaffold was built, so no JetBrains IDE was used for this code and no `.idea` / `.junie` / `.air` folders are committed. The project will be rebuilt in a JetBrains IDE (WebStorm) once the trial codes arrive, and the tooling evidence will be committed then.
 
